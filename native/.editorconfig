@@ -1,0 +1,8 @@
+# Rust and Python keep their own 4-space convention (rustfmt, PEP 8).
+[*.{rs,py}]
+indent_size = 4
+tab_width = 4
+
+# Markdown here uses 2-space list continuations.
+[*.md]
+indent_size = unset

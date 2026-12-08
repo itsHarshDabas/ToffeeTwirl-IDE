@@ -1,0 +1,111 @@
+name: ToffeeTwirl Native - Windows and Linux
+
+# The Rust/GPUI workbench in native/twirl-native: tests, a Windows x64 zip, and a memory
+# check against VSCodium on the same Windows runner (ToffeeTwirl's Electron build is
+# VSCodium plus the grace extension, and it has no Windows build of its own).
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "native/**"
+      - "src/stable/extensions/grace/**"
+      - ".github/workflows/toffeetwirl-native.yml"
+  push:
+    branches:
+      - master
+    paths:
+      - "native/**"
+      - "src/stable/extensions/grace/**"
+
+permissions: {}
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    permissions:
+      contents: read
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Rust toolchain (from rust-toolchain.toml)
+        working-directory: native/twirl-native
+        run: rustup show active-toolchain || rustup toolchain install
+
+      - name: Unit tests
+        working-directory: native/twirl-native
+        run: cargo test --release --locked
+
+      - name: Build
+        working-directory: native/twirl-native
+        run: cargo build --release --locked
+
+      - name: Package
+        run: |
+          $out = "ToffeeTwirl-native-windows-x64"
+          New-Item -ItemType Directory -Force $out | Out-Null
+          Copy-Item native/twirl-native/target/release/twirl-native.exe "$out/ToffeeTwirl.exe"
+          Copy-Item -Recurse src/stable/extensions/grace "$out/grace"
+          Remove-Item -Recurse -Force "$out/grace/test"
+          Copy-Item native/README.md "$out/README.md"
+          Compress-Archive -Path "$out/*" -DestinationPath "$out.zip"
+          "{0:N1} MB zip, {1:N1} MB exe" -f ((Get-Item "$out.zip").Length / 1MB), ((Get-Item "$out/ToffeeTwirl.exe").Length / 1MB)
+
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: ToffeeTwirl-native-windows-x64
+          path: ToffeeTwirl-native-windows-x64.zip
+
+      - name: Download VSCodium 1.140 (the Electron baseline)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = gh api "repos/VSCodium/vscodium/releases?per_page=50" --jq '[.[] | select(.tag_name | startswith("1.140."))][0].tag_name'
+          "VSCodium $tag"
+          gh release download $tag --repo VSCodium/vscodium --pattern "VSCodium-win32-x64-$tag.zip" --output vscodium.zip
+          Expand-Archive vscodium.zip -DestinationPath vscodium
+
+      - name: Memory, same folder and file in both
+        run: |
+          $ws = "$PWD"
+          $file = "$PWD\src\stable\extensions\grace\agent\runner.js"
+          $results = @()
+          $results += & native/bench/measure_windows.ps1 -Label vscodium-electron -Exe "$PWD\vscodium\VSCodium.exe" `
+            -ExeArgs @("--user-data-dir", "$env:RUNNER_TEMP\vsc-ud", "--extensions-dir", "$env:RUNNER_TEMP\vsc-ext", "--disable-workspace-trust", "`"$ws`"", "`"$file`"") `
+            -Before "Remove-Item -Recurse -Force -ErrorAction SilentlyContinue $env:RUNNER_TEMP\vsc-ud" -Runs 3 -Wait 30
+          $results += & native/bench/measure_windows.ps1 -Label twirl-native -Exe "$PWD\ToffeeTwirl-native-windows-x64\ToffeeTwirl.exe" `
+            -ExeArgs @("`"$ws`"", "`"$file`"") -Runs 3 -Wait 30
+          $results | Out-File -Encoding utf8 memory-windows.tsv
+          $results
+          "## Memory on Windows (median of 3, 30 s after launch)" >> $env:GITHUB_STEP_SUMMARY
+          '```' >> $env:GITHUB_STEP_SUMMARY
+          $results >> $env:GITHUB_STEP_SUMMARY
+          '```' >> $env:GITHUB_STEP_SUMMARY
+
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        if: always()
+        with:
+          name: memory-windows
+          path: memory-windows.tsv
+          if-no-files-found: ignore
+
+  linux:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Libraries
+        run: sudo apt-get update && sudo apt-get install -y libxkbcommon-x11-dev libxcb1-dev libwayland-dev libfontconfig1-dev libfreetype6-dev
+      - name: Unit tests
+        working-directory: native/twirl-native
+        run: |
+          rustup show active-toolchain || rustup toolchain install
+          cargo test --release --locked
