@@ -34,3 +34,6 @@ lto = "thin"
 codegen-units = 4
 strip = true
 panic = "abort"
+
+[build-dependencies]
+embed-manifest = "1"
