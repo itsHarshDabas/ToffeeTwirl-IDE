@@ -75,7 +75,10 @@ jobs:
           "--- stdout"; Get-Content "$env:RUNNER_TEMP\twirl-out.txt" -ErrorAction SilentlyContinue | Select-Object -Last 20
           $ok = -not $p.HasExited -and $p.MainWindowHandle -ne 0
           Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
-          if (-not $ok) { throw "ToffeeTwirl.exe didn't open a window" }
+          if (-not $ok) {
+            & native/bench/missing_imports.ps1 -Exe $exe
+            throw "ToffeeTwirl.exe didn't open a window"
+          }
 
       - name: Download VSCodium 1.140 (the Electron baseline)
         env:
