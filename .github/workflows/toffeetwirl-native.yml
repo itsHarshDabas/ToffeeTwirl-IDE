@@ -61,6 +61,22 @@ jobs:
           name: ToffeeTwirl-native-windows-x64
           path: ToffeeTwirl-native-windows-x64.zip
 
+      - name: Smoke test (the app starts and opens a window)
+        run: |
+          $env:TWIRL_LOG = "info"
+          $exe = "$PWD\ToffeeTwirl-native-windows-x64\ToffeeTwirl.exe"
+          $p = Start-Process -FilePath $exe -ArgumentList @("`"$PWD`"") -PassThru `
+            -RedirectStandardError "$env:RUNNER_TEMP\twirl-err.txt" -RedirectStandardOutput "$env:RUNNER_TEMP\twirl-out.txt"
+          Start-Sleep -Seconds 15
+          $p.Refresh()
+          "exited: $($p.HasExited)  exit code: $(if ($p.HasExited) { $p.ExitCode })  window: $($p.MainWindowHandle)  title: $($p.MainWindowTitle)"
+          "private working set: {0:N1} MB" -f ((Get-CimInstance Win32_PerfRawData_PerfProc_Process | Where-Object IDProcess -eq $p.Id).WorkingSetPrivate / 1MB)
+          "--- stderr"; Get-Content "$env:RUNNER_TEMP\twirl-err.txt" -ErrorAction SilentlyContinue | Select-Object -Last 60
+          "--- stdout"; Get-Content "$env:RUNNER_TEMP\twirl-out.txt" -ErrorAction SilentlyContinue | Select-Object -Last 20
+          $ok = -not $p.HasExited -and $p.MainWindowHandle -ne 0
+          Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
+          if (-not $ok) { throw "ToffeeTwirl.exe didn't open a window" }
+
       - name: Download VSCodium 1.140 (the Electron baseline)
         env:
           GH_TOKEN: ${{ github.token }}

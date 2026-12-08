@@ -45,6 +45,10 @@ fn parse_args() -> (Option<PathBuf>, Vec<PathBuf>) {
 }
 
 fn main() {
+    // TWIRL_LOG=info (or debug) prints GPUI's and our logs to stderr, for diagnosing startup.
+    if std::env::var_os("TWIRL_LOG").is_some() {
+        env_logger::Builder::from_env("TWIRL_LOG").init();
+    }
     let (folder, files) = parse_args();
     gpui_kit::application().with_assets(gpui_kit::assets::Assets).run(move |cx| {
         gpui_kit::init(cx);
