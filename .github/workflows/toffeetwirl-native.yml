@@ -65,7 +65,7 @@ jobs:
         run: |
           $env:TWIRL_LOG = "info"
           $exe = "$PWD\ToffeeTwirl-native-windows-x64\ToffeeTwirl.exe"
-          $p = Start-Process -FilePath $exe -ArgumentList @("`"$PWD`"") -PassThru `
+          $p = Start-Process -FilePath $exe -ArgumentList @("`"$PWD`"", "`"$PWD\src\stable\extensions\grace\agent\runner.js`"") -PassThru `
             -RedirectStandardError "$env:RUNNER_TEMP\twirl-err.txt" -RedirectStandardOutput "$env:RUNNER_TEMP\twirl-out.txt"
           Start-Sleep -Seconds 15
           $p.Refresh()
@@ -73,12 +73,24 @@ jobs:
           "private working set: {0:N1} MB" -f ((Get-CimInstance Win32_PerfRawData_PerfProc_Process | Where-Object IDProcess -eq $p.Id).WorkingSetPrivate / 1MB)
           "--- stderr"; Get-Content "$env:RUNNER_TEMP\twirl-err.txt" -ErrorAction SilentlyContinue | Select-Object -Last 60
           "--- stdout"; Get-Content "$env:RUNNER_TEMP\twirl-out.txt" -ErrorAction SilentlyContinue | Select-Object -Last 20
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $screen = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $bmp = New-Object System.Drawing.Bitmap $screen.Width, $screen.Height
+          [System.Drawing.Graphics]::FromImage($bmp).CopyFromScreen($screen.Location, [System.Drawing.Point]::Empty, $screen.Size)
+          $bmp.Save("$PWD\windows-screenshot.png")
           $ok = -not $p.HasExited -and $p.MainWindowHandle -ne 0
           Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
           if (-not $ok) {
             & native/bench/missing_imports.ps1 -Exe $exe
             throw "ToffeeTwirl.exe didn't open a window"
           }
+
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        if: always()
+        with:
+          name: windows-screenshot
+          path: windows-screenshot.png
+          if-no-files-found: ignore
 
       - name: Download VSCodium 1.140 (the Electron baseline)
         env:
