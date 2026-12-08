@@ -103,7 +103,7 @@ VSCodium 1.140, which ToffeeTwirl is built from (it adds the `grace` extension):
 | Commit (private bytes) | 1396 MiB | 45 MiB | 3% |
 
 The `ToffeeTwirl Native` workflow repeats this on every change and prints it in the run
-summary; it also uploads the Windows zip (9.7 MB, a 35 MB exe). On a PC with a real GPU the
+summary, with a screenshot of the app on the runner ([this one](screenshots/windows.png)); it also uploads the Windows zip (9.7 MB, a 35 MB exe). On a PC with a real GPU the
 driver adds its own memory to the native app, so expect more than 31 MiB there; the same is
 true of Electron's GPU process.
 
