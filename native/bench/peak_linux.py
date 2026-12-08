@@ -7,12 +7,12 @@ Starts CMD (which should open DIR and the files to edit, the last one large),
 then drives the focused window with xdotool through the same steps for every
 editor, sampling PSS over the whole process tree every 0.25 s:
 
-  1. wait for start-up
-  2. jump to the end of the large file and page through it
-  3. Find in Files for a common word (thousands of hits)
-  4. cycle through every open tab twice
-  5. type into the editor (unsaved changes)
-  6. settle
+    1. wait for start-up
+    2. jump to the end of the large file and page through it
+    3. Find in Files for a common word (thousands of hits)
+    4. cycle through every open tab twice
+    5. type into the editor (unsaved changes)
+    6. settle
 
 Prints one TSV row per run (peak and settled PSS) and the median peak.
 Needs a display (run under Xvfb) and xdotool. Kill leftover instances first.
@@ -30,8 +30,9 @@ def window(pids, timeout=40):
     end = time.time() + timeout
     while time.time() < end:
         for pid in pids():
-            out = subprocess.run(["xdotool", "search", "--onlyvisible", "--pid", str(pid)],
-                                 capture_output=True, text=True).stdout.split()
+            args = ["xdotool", "search", "--onlyvisible", "--pid", str(pid)]
+            found = subprocess.run(args, capture_output=True, text=True)
+            out = found.stdout.split()
             if out:
                 return out[-1]
         time.sleep(0.5)
