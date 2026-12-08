@@ -1,0 +1,39 @@
+[package]
+name = "twirl-native"
+version = "0.1.0"
+edition = "2024"
+description = "ToffeeTwirl IDE, native: the workbench in Rust on GPUI (one process, no Electron), for Windows and Linux."
+license = "MIT"
+publish = false
+
+[[bin]]
+name = "twirl-native"
+path = "src/main.rs"
+
+[dependencies]
+# GPUI Fast: Zed's GPUI with Retained Mode, the same GPUI fork VSRustium draws with.
+# The `gpui` name lets the `actions!` macro find its derive.
+gpui = { package = "gpui-fast", version = "0.1.22" }
+gpui-kit = { version = "0.13", default-features = false, features = [
+    "gpui-fast", "component", "assets", "x11",
+    "tree-sitter-rust", "tree-sitter-javascript", "tree-sitter-typescript", "tree-sitter-tsx",
+    "tree-sitter-python", "tree-sitter-toml", "tree-sitter-yaml", "tree-sitter-markdown",
+    "tree-sitter-html", "tree-sitter-css", "tree-sitter-bash", "tree-sitter-c", "tree-sitter-cpp",
+    "tree-sitter-go", "tree-sitter-csharp",
+] }
+futures = "0.3"
+ignore = "0.4"
+anyhow = "1"
+env_logger = { version = "0.11", default-features = false }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_System_ProcessStatus", "Win32_System_Threading", "Win32_Foundation"] }
+
+[profile.release]
+lto = "thin"
+codegen-units = 4
+strip = true
+panic = "abort"
+
+[build-dependencies]
+embed-manifest = "1"
