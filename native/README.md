@@ -90,10 +90,22 @@ which the native build doesn't run yet. VSRustium, which does run them, lands at
 VS Code, so expect the native number to rise toward that as extensions arrive; the budget is to
 stay under 50% of the Electron IDE with them.
 
-Windows: the `ToffeeTwirl Native` workflow builds `ToffeeTwirl-native-windows-x64.zip`, then
-measures it and VSCodium 1.140 (ToffeeTwirl's Electron build is VSCodium plus the `grace`
-extension, and has no Windows build of its own) on the same runner, and prints both in the run
-summary. GitHub's Windows runners have no GPU, so both draw in software there.
+Windows x64 (GitHub's `windows-latest` runner, no GPU: GPUI draws with Direct3D 11 on the
+Microsoft Basic Render Driver, Electron with its software fallback), same folder and file,
+median of 3, 2026-12-08. ToffeeTwirl has no Windows Electron build, so the baseline is
+VSCodium 1.140, which ToffeeTwirl is built from (it adds the `grace` extension):
+
+| | VSCodium 1.140 (Electron) | ToffeeTwirl Native | Native / Electron |
+|---|---|---|---|
+| Processes | 10 | 1 | |
+| Private working set (Task Manager's "Memory") | 1122 MiB | 31 MiB | **3%** |
+| Working set (shared pages counted per process) | 1860 MiB | 72 MiB | 4% |
+| Commit (private bytes) | 1396 MiB | 45 MiB | 3% |
+
+The `ToffeeTwirl Native` workflow repeats this on every change and prints it in the run
+summary; it also uploads the Windows zip (9.7 MB, a 35 MB exe). On a PC with a real GPU the
+driver adds its own memory to the native app, so expect more than 31 MiB there; the same is
+true of Electron's GPU process.
 
 ## Build
 
