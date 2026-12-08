@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Memory of an editor's whole process tree, measured from outside (as VSRustium's port/tools/bench does).
 
-  measure_linux.py --label NAME --wait 30 --runs 3 -- CMD ARGS...
+    measure_linux.py --label NAME --wait 30 --runs 3 -- CMD ARGS...
 
 Starts CMD, waits, then sums PSS and RSS over CMD and every descendant, from /proc.
 PSS splits shared pages between the processes that map them, so the sum is the

@@ -2,7 +2,7 @@
 """Make assets/grace-themes.json (GPUI Component theme format) from the IDE's own
 Grace Dark and Grace Light VS Code themes, so both apps share one palette.
 
-  python3 tools/gen_theme.py   (run from native/twirl-native)
+    python3 tools/gen_theme.py   (run from native/twirl-native)
 """
 import json, os
 
