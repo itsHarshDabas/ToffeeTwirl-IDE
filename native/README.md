@@ -90,6 +90,20 @@ which the native build doesn't run yet. VSRustium, which does run them, lands at
 VS Code, so expect the native number to rise toward that as extensions arrive; the budget is to
 stay under 50% of the Electron IDE with them.
 
+Peak in a busy session (`bench/peak_linux.py`, same machine, median of 3, 2026-12-08): both
+editors get the same keys: the folder with 11 files open (one of them 3.4 MB, 42,000 lines),
+jump to its end and page through it, Find in Files for `function` (thousands of hits), cycle
+through every tab twice, type 20 lines. PSS over the whole tree, sampled every 0.25 s.
+
+| | ToffeeTwirl 1.140 (Electron) | ToffeeTwirl Native | Native / Electron |
+|---|---|---|---|
+| Processes | 11 | 1 | |
+| Peak footprint (PSS) | 1225 MiB | 501 MiB | **41%** |
+
+Most of the native peak is the large file's text and syntax tree. Electron ran in Restricted
+Mode (untrusted folder), which keeps some extensions off and flatters its number; Find in Files
+stops at 2,000 hits in the native build and 20,000 in Electron.
+
 Windows x64 (GitHub's `windows-latest` runner, no GPU: GPUI draws with Direct3D 11 on the
 Microsoft Basic Render Driver, Electron with its software fallback), same folder and file,
 median of 3, 2026-12-08. ToffeeTwirl has no Windows Electron build, so the baseline is

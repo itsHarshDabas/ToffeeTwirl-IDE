@@ -333,6 +333,25 @@ impl Workbench {
         cx.notify();
     }
 
+    /// Show the file's text on disk again, unless the tab has edits of its own.
+    fn reload_active_if_clean(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(ix) = self.active else { return };
+        if self.tabs[ix].dirty {
+            return;
+        }
+        let Some(text) = search::read_text(&self.tabs[ix].path) else { return };
+        if self.editor.read(cx).text().to_string() == text {
+            return;
+        }
+        let cursor = self.editor.read(cx).cursor_position();
+        self.loading = true;
+        self.editor.update(cx, |e, cx| {
+            e.set_value(text, window, cx);
+            e.set_cursor_position(cursor, window, cx);
+        });
+        self.loading = false;
+    }
+
     fn close_tab(&mut self, ix: usize, window: &mut Window, cx: &mut Context<Self>) {
         if ix >= self.tabs.len() {
             return;
@@ -556,10 +575,10 @@ impl Workbench {
         self.grace_input.update(cx, |s, cx| s.set_value("", window, cx));
         let grace::Run { events: mut stream, stopper } = run;
         self.grace_run = Some(stopper);
-        self._grace_task = cx.spawn(async move |this, cx| {
+        self._grace_task = cx.spawn_in(window, async move |this, cx| {
             while let Some(event) = stream.next().await {
                 let done = matches!(event, grace::Event::Exit { .. });
-                let keep = this.update(cx, |this, cx| {
+                let keep = this.update_in(cx, |this, window, cx| {
                     if let Some(entry) = this.grace_log.last_mut() {
                         match event {
                             grace::Event::Text(t) => entry.output.push_str(&t),
@@ -575,6 +594,8 @@ impl Workbench {
                                 if let Some(tree) = this.tree.as_mut() {
                                     tree.refresh();
                                 }
+                                // Grace Agents may have changed the open file on disk.
+                                this.reload_active_if_clean(window, cx);
                             }
                         }
                     }
